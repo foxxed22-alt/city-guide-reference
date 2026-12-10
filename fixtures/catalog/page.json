@@ -3,7 +3,7 @@
   "items": [
     {
       "id": "market-secrets",
-      "title": "Секреты старого рынка и забытые вывески торговых рядов",
+      "title": "Секреты старого рынка",
       "district": "Торговые ряды",
       "difficulty": "medium",
       "estimated_minutes": 25
@@ -12,8 +12,7 @@
       "id": "courtyard-signs",
       "title": "Знаки тихих дворов",
       "district": "Почтовый квартал",
-      "difficulty": "hard",
-      "estimated_minutes": 30
+      "difficulty": "hard"
     },
     {
       "id": "unknown-time",

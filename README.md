@@ -51,6 +51,14 @@ flutter run -t lib/lab08.dart
 ## Проверки
 
 ```bash
+dart tool/inspect_catalog.dart fixtures/catalog/page.json
+dart tool/inspect_catalog.dart fixtures/catalog/missing-duration.json
+dart tool/inspect_catalog.dart fixtures/catalog/invalid-duration-string.json
+```
+
+Для ЛР 3 команда печатает число записей и ID маршрутов до 30 минут. Некорректный файл и отсутствующий путь дают разные сообщения и код завершения 1.
+
+```bash
 dart format --output=none --set-exit-if-changed lib test integration_test tool
 flutter analyze
 flutter test test
