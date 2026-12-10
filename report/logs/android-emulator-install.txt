@@ -1,0 +1,4 @@
+Android API 30
+ABI системы x86_64,x86,arm64-v8a,armeabi-v7a,armeabi
+Native bridge libndk_translation.so
+Оригинальный APK установлен; SHA-256 в Android совпадает.

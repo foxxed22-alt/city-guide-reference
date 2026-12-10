@@ -1,0 +1,113 @@
+Локальное воспроизведение команд workflow flutter-checks.yml на macOS.
+Commit e09852d0ef91b99b535cdd032c3cc0a62ea64476
+
+$ flutter --version
+Flutter 3.38.10 • channel stable • unknown source
+Framework • revision c6f67dede3 (10 months ago) • 2026-02-10 11:05:04 -0800
+Engine • hash 3c25ef829c74f0f39fbb8df093d9a6b9f941ea6b (revision cafcda5721) (9 months ago) • 2026-02-06 18:51:35.000Z
+Tools • Dart 3.10.9 • DevTools 2.51.1
+
+$ test -f pubspec.yaml && test -f pubspec.lock
+
+$ flutter pub get --enforce-lockfile
+Resolving dependencies...
+Downloading packages...
+  characters 1.4.0 (1.4.1 available)
+  clock 1.1.2 (1.1.3 available)
+  code_assets 1.0.0 (2.2.0 available)
+  cross_file 0.3.5+5 (0.4.0 available)
+  flutter_secure_storage 9.2.4 (11.2.0 available)
+  flutter_secure_storage_linux 1.2.3 (3.0.3 available)
+  flutter_secure_storage_macos 3.1.3 (4.0.0 available)
+  flutter_secure_storage_platform_interface 1.1.2 (2.1.1 available)
+  flutter_secure_storage_web 1.2.1 (2.1.1 available)
+  flutter_secure_storage_windows 3.1.2 (4.2.2 available)
+  go_router 14.8.1 (18.2.0 available)
+  hooks 1.0.3 (2.2.0 available)
+  intl 0.20.2 (0.20.3 available)
+  js 0.6.7 (0.7.2 available)
+  maplibre 0.3.5 (0.4.1 available)
+  maplibre_android 0.3.5 (0.3.7+1 available)
+  maplibre_ios 0.3.5 (0.3.7+1 available)
+  maplibre_platform_interface 0.3.5 (0.4.1 available)
+  maplibre_web 0.3.5 (0.4.1 available)
+  matcher 0.12.17 (0.12.20 available)
+  material_color_utilities 0.11.1 (0.13.1 available)
+  meta 1.17.0 (1.19.0 available)
+  mgrs_dart 2.0.0 (3.0.0 available)
+  native_toolchain_c 0.17.6 (0.19.6 available)
+  objective_c 9.3.0 (9.6.4 available)
+  package_config 2.2.0 (3.0.0 available)
+  platform 3.1.6 (3.2.0 available)
+  proj4dart 2.1.0 (3.0.1 available)
+  record_use 0.6.0 (1.1.1 available)
+  share_plus 11.1.0 (13.3.1 available)
+  share_plus_platform_interface 6.1.0 (7.2.0 available)
+  shared_preferences 2.5.5 (2.5.6 available)
+  shared_preferences_android 2.4.23 (2.5.5 available)
+  shared_preferences_foundation 2.5.7 (2.6.2 available)
+  sqflite 2.4.2+1 (2.4.6 available)
+  sqflite_android 2.4.2+3 (2.4.6 available)
+  sqflite_common 2.5.8 (2.5.17 available)
+  sqflite_common_ffi 2.3.6 (2.4.7 available)
+  sqflite_darwin 2.4.2 (2.4.6 available)
+  sqflite_platform_interface 2.4.0 (2.4.4 available)
+  sqlite3 2.9.4 (3.9.3 available)
+  stack_trace 1.12.1 (1.12.2 available)
+  synchronized 3.4.0 (3.6.1+2 available)
+  test_api 0.7.7 (0.7.16 available)
+  unicode 0.3.1 (1.1.9 available)
+  url_launcher 6.3.2 (6.3.3 available)
+  url_launcher_android 6.3.30 (6.3.35 available)
+  url_launcher_windows 3.1.6 (3.1.7 available)
+  vector_math 2.2.0 (2.4.4 available)
+  web 1.1.1 (1.1.2 available)
+  win32 5.15.0 (6.4.0 available)
+Got dependencies!
+51 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+
+$ dart format --output=none --set-exit-if-changed lib test integration_test tool
+Formatted 51 files (0 changed) in 1.04 seconds.
+
+$ flutter analyze --no-pub
+Analyzing ci-checkout...
+No issues found! (ran in 22.2s)
+
+$ flutter test --no-pub test
+00:00 +0: loading test/catalog_view_model_test.dart
+00:00 +0: test/route_repository_test.dart: LocalRouteRepository выполняет create/update/delete по стабильному ID
+00:00 +1: test/route_repository_test.dart: LocalRouteRepository выполняет create/update/delete по стабильному ID
+00:00 +2: test/route_repository_test.dart: LocalRouteRepository выполняет create/update/delete по стабильному ID
+00:00 +3: test/route_repository_test.dart: LocalRouteRepository выполняет create/update/delete по стабильному ID
+00:00 +4: test/catalog_view_model_test.dart: load показывает loading, затем data после отложенного ответа
+00:00 +5: test/catalog_view_model_test.dart: load показывает loading, затем data после отложенного ответа
+00:00 +6: test/catalog_view_model_test.dart: load показывает loading, затем data после отложенного ответа
+00:00 +7: test/catalog_view_model_test.dart: load показывает loading, затем data после отложенного ответа
+00:00 +8: test/catalog_view_model_test.dart: load показывает loading, затем data после отложенного ответа
+00:00 +9: test/catalog_view_model_test.dart: load показывает loading, затем data после отложенного ответа
+00:00 +10: test/route_repository_test.dart: источник отклоняет невалидные значения и неизвестный ID
+00:00 +11: test/route_queries_test.dart: filterCatalog сложность применяется совместно с поиском
+00:00 +12: test/catalog_json_test.dart: длительность строкой отклоняется с путём поля
+00:00 +13: test/catalog_json_test.dart: длительность строкой отклоняется с путём поля
+00:00 +14: test/route_queries_test.dart: filterCatalog пустой запрос после пробелов сохраняет исходный порядок
+00:00 +15: test/route_queries_test.dart: filterCatalog пустой запрос после пробелов сохраняет исходный порядок
+00:00 +16: test/catalog_view_model_test.dart: ошибка даёт error, а повторный вызов возвращает data
+00:00 +17: test/catalog_json_test.dart: повтор ID является ошибкой страницы
+00:00 +18: test/catalog_view_model_test.dart: повторное сохранение во время ожидания не дублирует операцию
+00:00 +19: test/catalog_json_test.dart: кавычки в названии сохраняются
+00:00 +20: test/catalog_view_model_test.dart: Q01 чистая функция проверяет минимум 30 минут для сложного маршрута
+00:00 +21: test/catalog_view_model_test.dart: Q01 отклонённый сложный черновик не вызывает update, исправленный обновляет тот же ID
+00:07 +22: test/quest_form_error_test.dart: 422 выделяет поля, не стирает район и блокирует повторную отправку
+00:10 +23: test/quest_form_error_test.dart: 422 выделяет поля, не стирает район и блокирует повторную отправку
+00:11 +24: test/quest_form_error_test.dart: 422 выделяет поля, не стирает район и блокирует повторную отправку
+00:11 +25: test/quest_form_error_test.dart: 422 выделяет поля, не стирает район и блокирует повторную отправку
+00:11 +26: test/quest_form_error_test.dart: 422 выделяет поля, не стирает район и блокирует повторную отправку
+00:11 +27: test/quest_form_error_test.dart: 422 выделяет поля, не стирает район и блокирует повторную отправку
+00:11 +28: test/quest_form_error_test.dart: 422 выделяет поля, не стирает район и блокирует повторную отправку
+00:11 +29: test/quest_form_error_test.dart: 422 выделяет поля, не стирает район и блокирует повторную отправку
+00:11 +30: test/quest_form_error_test.dart: 422 выделяет поля, не стирает район и блокирует повторную отправку
+00:12 +31: test/quest_form_error_test.dart: 422 выделяет поля, не стирает район и блокирует повторную отправку
+00:21 +32: All tests passed!
+
+Рабочая копия чистая. Все шаги завершились успешно.

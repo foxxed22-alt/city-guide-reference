@@ -1,0 +1,3 @@
+00:00 +0: loading test/local_https_acceptance_test.dart
+00:00 +0: Клиент Q01 через HTTPS: прогресс, снимок при 503, выход и другой аккаунт
+00:02 +1: All tests passed!
