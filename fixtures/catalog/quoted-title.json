@@ -1,0 +1,11 @@
+{
+  "items": [
+    {
+      "id": "quoted-museum",
+      "title": "Музей „Вход с другой стороны“",
+      "district": "Торговые ряды",
+      "difficulty": "easy",
+      "estimated_minutes": 18
+    }
+  ]
+}

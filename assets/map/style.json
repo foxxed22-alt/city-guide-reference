@@ -1,0 +1,142 @@
+{
+  "version": 8,
+  "name": "quest-openfreemap-local-before",
+  "metadata": {
+    "quest:purpose": "Baseline bundled vector basemap style before the required single-color water experiment.",
+    "quest:editable-layer": "water",
+    "quest:editable-paint-property": "paint.fill-color"
+  },
+  "sources": {
+    "openfreemap": {
+      "type": "vector",
+      "tiles": [
+        "https://tiles.openfreemap.org/planet/latest/{z}/{x}/{y}.pbf"
+      ],
+      "minzoom": 0,
+      "maxzoom": 14,
+      "attribution": "<a href=\"https://openfreemap.org\">OpenFreeMap</a> © <a href=\"https://www.openmaptiles.org/\">OpenMapTiles</a> Data from <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap contributors</a>"
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "#eef2ea"
+      }
+    },
+    {
+      "id": "landcover",
+      "type": "fill",
+      "source": "openfreemap",
+      "source-layer": "landcover",
+      "paint": {
+        "fill-color": "#dce6cf",
+        "fill-opacity": 0.5
+      }
+    },
+    {
+      "id": "park",
+      "type": "fill",
+      "source": "openfreemap",
+      "source-layer": "landuse",
+      "filter": [
+        "match",
+        [
+          "get",
+          "class"
+        ],
+        [
+          "park",
+          "grass",
+          "wood",
+          "cemetery"
+        ],
+        true,
+        false
+      ],
+      "paint": {
+        "fill-color": "#b9dcb2",
+        "fill-opacity": 0.72
+      }
+    },
+    {
+      "id": "water",
+      "type": "fill",
+      "source": "openfreemap",
+      "source-layer": "water",
+      "paint": {
+        "fill-color": "#9cc3e6",
+        "fill-opacity": 0.9
+      }
+    },
+    {
+      "id": "building",
+      "type": "fill",
+      "source": "openfreemap",
+      "source-layer": "building",
+      "paint": {
+        "fill-color": "#d8cec2",
+        "fill-opacity": 0.68
+      }
+    },
+    {
+      "id": "road-casing",
+      "type": "line",
+      "source": "openfreemap",
+      "source-layer": "transportation",
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": "#ffffff",
+        "line-opacity": 0.85,
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          10,
+          1.8,
+          14,
+          5.5,
+          18,
+          13
+        ]
+      }
+    },
+    {
+      "id": "road",
+      "type": "line",
+      "source": "openfreemap",
+      "source-layer": "transportation",
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": "#9f9a91",
+        "line-opacity": 0.82,
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          10,
+          0.8,
+          14,
+          3.2,
+          18,
+          8
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "items": [
+    {
+      "id": "market-secrets",
+      "title": 15,
+      "district": "Торговые ряды",
+      "difficulty": "medium",
+      "estimated_minutes": 25
+    }
+  ]
+}

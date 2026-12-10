@@ -1,0 +1,115 @@
+{
+  "market-secrets": {
+    "type": "FeatureCollection",
+    "features": [
+      {
+        "type": "Feature",
+        "id": "market-secrets",
+        "properties": {
+          "id": "market-secrets",
+          "kind": "route",
+          "title": "Секреты старого рынка"
+        },
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [
+              30.3298,
+              59.9312
+            ],
+            [
+              30.3311,
+              59.9317
+            ],
+            [
+              30.3324,
+              59.9322
+            ]
+          ]
+        }
+      },
+      {
+        "type": "Feature",
+        "id": "market-gate",
+        "properties": {
+          "id": "market-gate",
+          "kind": "checkpoint",
+          "title": "Ворота старого рынка",
+          "position": 1
+        },
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            30.3298,
+            59.9312
+          ]
+        }
+      }
+    ]
+  },
+  "tram-trail": {
+    "type": "FeatureCollection",
+    "features": [
+      {
+        "type": "Feature",
+        "id": "tram-trail",
+        "properties": {
+          "id": "tram-trail",
+          "kind": "route",
+          "title": "Тропа старого трамвая"
+        },
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [
+              30.356,
+              59.918
+            ],
+            [
+              30.3592,
+              59.9192
+            ],
+            [
+              30.362,
+              59.9205
+            ]
+          ]
+        }
+      },
+      {
+        "type": "Feature",
+        "id": "tram-depot",
+        "properties": {
+          "id": "tram-depot",
+          "kind": "checkpoint",
+          "title": "Старое депо",
+          "position": 1
+        },
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            30.356,
+            59.918
+          ]
+        }
+      },
+      {
+        "type": "Feature",
+        "id": "tram-clock",
+        "properties": {
+          "id": "tram-clock",
+          "kind": "checkpoint",
+          "title": "Часы у конечной остановки",
+          "position": 2
+        },
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            30.362,
+            59.9205
+          ]
+        }
+      }
+    ]
+  }
+}

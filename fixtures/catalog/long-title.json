@@ -1,0 +1,26 @@
+{
+  "next_offset": null,
+  "items": [
+    {
+      "id": "market-secrets",
+      "title": "Секреты старого рынка и забытые вывески торговых рядов",
+      "district": "Торговые ряды",
+      "difficulty": "medium",
+      "estimated_minutes": 25
+    },
+    {
+      "id": "courtyard-signs",
+      "title": "Знаки тихих дворов",
+      "district": "Почтовый квартал",
+      "difficulty": "hard",
+      "estimated_minutes": 30
+    },
+    {
+      "id": "unknown-time",
+      "title": "Ночной променад",
+      "district": "Речной квартал",
+      "difficulty": "easy",
+      "estimated_minutes": null
+    }
+  ]
+}

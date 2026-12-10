@@ -1,0 +1,10 @@
+{
+  "items": [
+    {
+      "id": "market-secrets",
+      "title": "Секреты старого рынка",
+      "district": "Торговые ряды",
+      "difficulty": "medium"
+    }
+  ]
+}
