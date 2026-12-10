@@ -1,0 +1,41 @@
+00:00 +0: loading test/catalog_view_model_test.dart
+00:00 +0: test/catalog_view_model_test.dart: load показывает loading, затем data после отложенного ответа
+00:00 +1: test/catalog_view_model_test.dart: успешный пустой ответ переводит каталог в empty
+00:00 +2: test/catalog_view_model_test.dart: ошибка даёт error, а повторный вызов возвращает data
+00:00 +3: test/catalog_view_model_test.dart: повторное сохранение во время ожидания не дублирует операцию
+00:00 +4: test/catalog_view_model_test.dart: Q01 чистая функция проверяет минимум 30 минут для сложного маршрута
+00:00 +5: test/catalog_view_model_test.dart: Q01 отклонённый сложный черновик не вызывает update, исправленный обновляет тот же ID
+00:00 +6: loading test/route_queries_test.dart
+00:02 +6: test/route_queries_test.dart: selectShortRoutes включает границу 30 минут и исключает null
+00:02 +7: test/route_queries_test.dart: selectShortRoutes равная длительность сравнивается по ID независимо от входного порядка
+00:02 +8: test/route_queries_test.dart: selectShortRoutes Q01 дополнительно ограничивает подборку районом
+00:02 +9: test/route_queries_test.dart: filterCatalog Q01 ищет подстроку по названию и району без учёта регистра
+00:02 +10: test/route_queries_test.dart: filterCatalog сложность применяется совместно с поиском
+00:02 +11: test/route_queries_test.dart: filterCatalog пустой запрос после пробелов сохраняет исходный порядок
+00:02 +12: loading test/route_repository_test.dart
+00:04 +12: test/route_repository_test.dart: LocalRouteRepository выполняет create/update/delete по стабильному ID
+00:04 +13: test/route_repository_test.dart: список защищён от изменения снаружи, а черновик нормализует пробелы
+00:04 +14: test/route_repository_test.dart: источник отклоняет невалидные значения и неизвестный ID
+00:04 +15: loading test/catalog_json_test.dart
+00:06 +15: test/catalog_json_test.dart: пустая страница возвращает пустой список
+00:06 +16: test/catalog_json_test.dart: валидная страница Q01 читается из fixture
+00:06 +17: test/catalog_json_test.dart: пропущенная длительность загружается как null
+00:06 +18: test/catalog_json_test.dart: длительность строкой отклоняется с путём поля
+00:06 +19: test/catalog_json_test.dart: неверный тип названия отклоняется с путём поля
+00:06 +20: test/catalog_json_test.dart: повтор ID является ошибкой страницы
+00:06 +21: test/catalog_json_test.dart: кавычки в названии сохраняются
+00:06 +22: loading test/quest_form_error_test.dart
+00:10 +22: test/quest_form_error_test.dart: 422 выделяет поля, не стирает район и блокирует повторную отправку
+00:25 +23: loading test/quest_data_test.dart
+00:28 +23: test/quest_data_test.dart: (setUpAll)
+00:28 +23: test/quest_data_test.dart: SQLite v1 → v2 → v3 сохраняет ID и null, проверяет позиции и каскад
+00:29 +24: test/quest_data_test.dart: HTTP Q01 отправляет районный поиск и актуальное смещение
+00:29 +25: test/quest_data_test.dart: 422 возвращает ошибки полей и не дублирует POST
+00:29 +26: test/quest_data_test.dart: PATCH сохраняет явный null, DELETE принимает пустой 204
+00:29 +27: test/quest_data_test.dart: Холодный старт ждёт secure storage и оставляет сессию закрытой при сбое
+00:29 +28: test/quest_data_test.dart: 200 → некорректный 200 → 503 сохраняет время, 404 удаляет снимок
+00:29 +29: test/quest_data_test.dart: Поздний ответ первой сессии не записывается после смены аккаунта
+00:29 +30: test/quest_data_test.dart: (tearDownAll)
+00:29 +30: loading test/quest_catalog_race_test.dart
+00:30 +30: test/quest_catalog_race_test.dart: Поздний ответ A не меняет результаты и смещение запроса B
+00:31 +31: All tests passed!

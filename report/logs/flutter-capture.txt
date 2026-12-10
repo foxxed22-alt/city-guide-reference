@@ -1,0 +1,3 @@
+00:00 +0: loading tool/capture_widgets_test.dart
+00:00 +0: Сохранить кадры настоящих Flutter-виджетов
+00:02 +1: All tests passed!

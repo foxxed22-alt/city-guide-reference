@@ -1,0 +1,14 @@
+637e4826255301659fef41d6242ddc63551d87d9 Adjust only MapLibre water color for lab 14a
+diff --git a/assets/map/style.json b/assets/map/style.json
+index 830d196..9f13734 100644
+--- a/assets/map/style.json
++++ b/assets/map/style.json
+@@ -66,7 +66,7 @@
+       "source": "openfreemap",
+       "source-layer": "water",
+       "paint": {
+-        "fill-color": "#9cc3e6",
++        "fill-color": "#90caf9",
+         "fill-opacity": 0.9
+       }
+     },
