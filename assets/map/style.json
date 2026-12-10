@@ -66,7 +66,7 @@
       "source": "openfreemap",
       "source-layer": "water",
       "paint": {
-        "fill-color": "#9cc3e6",
+        "fill-color": "#90caf9",
         "fill-opacity": 0.9
       }
     },
