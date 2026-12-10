@@ -5,7 +5,7 @@
 
 version:
   revision: "c6f67dede3d4aa1aa7a69dd56a3494a5cde6cc80"
-  channel: "[user-branch]"
+  channel: "stable"
 
 project_type: app
 

@@ -11,7 +11,10 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:city_quest/data/quest_api.dart';
 import 'package:city_quest/data/quest_database.dart';
 import 'package:city_quest/data/quest_snapshots.dart';
+import 'package:city_quest/runtime/catalog_sources.dart';
 import 'package:city_quest/session/quest_session.dart';
+import 'package:city_quest/src/models/quest_route.dart';
+import 'package:city_quest/src/models/route_draft.dart';
 
 const _seed = {
   'id': 'market-secrets',
@@ -63,6 +66,35 @@ class _Storage implements SessionStorage {
 
 void main() {
   setUpAll(sqfliteFfiInit);
+
+  test('Потерянный ответ POST не вызывает автоматическую отправку', () async {
+    var sends = 0;
+    final client = MockClient((request) async {
+      expect(request.method, 'POST');
+      sends++;
+      throw http.ClientException('Потерян ответ', request.url);
+    });
+    addTearDown(client.close);
+    final repository = HttpCatalogRepository(
+      HttpQuestRoutes(QuestApi(Uri.parse('https://quest.example'), client)),
+    );
+    const draft = RouteDraft(
+      title: 'Голоса набережной',
+      district: 'Речной квартал',
+      difficulty: Difficulty.easy,
+    );
+    await expectLater(
+      repository.create(draft),
+      throwsA(
+        isA<QuestApiError>().having(
+          (error) => error.message,
+          'message',
+          contains('обновите каталог'),
+        ),
+      ),
+    );
+    expect(sends, 1);
+  });
 
   test(
     'SQLite v1 → v2 → v3 сохраняет ID и null, проверяет позиции и каскад',

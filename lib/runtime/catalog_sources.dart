@@ -147,8 +147,19 @@ class HttpCatalogRepository implements PagedRouteRepository {
   }
 
   @override
-  Future<QuestRoute> create(RouteDraft draft) async =>
-      _decodeRoute(await http.create(_draftFields(draft)));
+  Future<QuestRoute> create(RouteDraft draft) async {
+    try {
+      return _decodeRoute(await http.create(_draftFields(draft)));
+    } on QuestApiError catch (error) {
+      if (!error.temporary) rethrow;
+      throw QuestApiError(
+        'Ответ о создании потерян. Перед повтором обновите каталог '
+        'и проверьте, появился ли маршрут с таким названием.',
+        status: error.status,
+        temporary: true,
+      );
+    }
+  }
 
   @override
   Future<QuestRoute> update(String id, RouteDraft draft) async {
