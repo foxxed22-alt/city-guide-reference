@@ -1,0 +1,24 @@
+dart tool/inspect_catalog.dart fixtures/catalog/page.json
+Прочитано: 3
+До 30 минут: market-secrets
+Код завершения 0
+dart tool/inspect_catalog.dart fixtures/catalog/missing-duration.json
+Прочитано: 1
+До 30 минут: нет маршрутов
+Код завершения 0
+dart tool/inspect_catalog.dart fixtures/catalog/empty.json
+Прочитано: 0
+До 30 минут: нет маршрутов
+Код завершения 0
+dart tool/inspect_catalog.dart fixtures/catalog/invalid-duration-string.json
+Ошибка формата fixtures/catalog/invalid-duration-string.json: items[0].estimated_minutes: нужно целое число больше 0
+Код завершения 1
+dart tool/inspect_catalog.dart fixtures/catalog/invalid-title.json
+Ошибка формата fixtures/catalog/invalid-title.json: items[0].title: нужна непустая строка
+Код завершения 1
+dart tool/inspect_catalog.dart fixtures/catalog/missing.json
+Не удалось прочитать fixtures/catalog/missing.json: Cannot open file
+Код завершения 1
+dart tool/inspect_catalog.dart
+Использование: dart tool/inspect_catalog.dart <файл>
+Код завершения 1
