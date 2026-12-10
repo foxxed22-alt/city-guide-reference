@@ -1,0 +1,14 @@
+Кадр android-tls-progress.png
+Android → защищённый FastAPI через HTTPS: вход и отметка Q01, 1 из 2.
+Кадр android-tls-cached.png
+При HTTP 503 показан сохранённый снимок, повторная отметка недоступна.
+Доступ восстановлен, прогресс сохранён.
+Кадр android-tls-second-user.png
+После выхода первый аккаунт закрыт, второй видит свой прогресс 0 из 2.
+Кадр android-native-share.png
+Системное меню Android открыто и закрыто; прогресс сохранился.
+Кадр android-native-map.png
+Карта Q01 открыта в Android, текст первой точки доступен.
+Кадр android-native-map-missing.png
+Маршрут без геометрии показывает понятное сообщение.
+Кадр android-native-share.png
