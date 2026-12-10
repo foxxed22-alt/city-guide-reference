@@ -1,0 +1,25 @@
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: C=US, O=Android, CN=Android Debug
+Signer #1 certificate SHA-256 digest: 2161d03ada6dc1f2e6e1136bd8363371cb1bee4ca78afc00ed3ac8869414aee3
+Signer #1 certificate SHA-1 digest: bb5864f4a10d4971f7e7fe3cf9905ea03a712784
+Signer #1 certificate MD5 digest: c22b4897177ff9e8cbfaa75a8f0ce906
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 2048
+Signer #1 public key SHA-256 digest: 84b907d4412bc019328e7f5fc77eb26da192429207caa69d935041cd8772e407
+Signer #1 public key SHA-1 digest: 5a1f4737b2f42aca7c8b3c055a782836b0708303
+Signer #1 public key MD5 digest: 70a2f578691a4229175646775c6b9ca3
+package: name='education.cityquest.city_quest' versionCode='1' versionName='1.0.0' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+targetSdkVersion:'36'
+launchable-activity: name='education.cityquest.city_quest.MainActivity'  label='' icon=''
+native-code: 'arm64-v8a' 'armeabi-v7a' 'x86_64'
+Проверено содержимое APK: AOT ARM64, Flutter, каталог и ресурсы карты.
+c2d0b63eb45aeeeae71f646f2738d709426194e037323a04de71aac69f5c32ab  city-quest-q01-arm64.apk
+Running Gradle task 'assembleRelease'...                          143,2s
+✓ Built build/app/outputs/flutter-apk/app-release.apk (56.9MB)
