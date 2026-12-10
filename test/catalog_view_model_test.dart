@@ -4,6 +4,7 @@ import 'dart:collection';
 import 'package:city_quest/src/catalog/catalog_view_model.dart';
 import 'package:city_quest/src/data/route_repository.dart';
 import 'package:city_quest/src/models/quest_route.dart';
+import 'package:city_quest/src/models/quest_rules.dart';
 import 'package:city_quest/src/models/route_draft.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -25,8 +26,10 @@ const draft = RouteDraft(
 class FakeRouteRepository implements RouteRepository {
   final Queue<Future<List<QuestRoute>> Function()> listHandlers = Queue();
   Future<QuestRoute> Function(RouteDraft draft)? createHandler;
+  Future<QuestRoute> Function(String id, RouteDraft draft)? updateHandler;
   int listCalls = 0;
   int createCalls = 0;
+  int updateCalls = 0;
 
   @override
   Future<List<QuestRoute>> list() {
@@ -46,8 +49,12 @@ class FakeRouteRepository implements RouteRepository {
   }
 
   @override
-  Future<QuestRoute> update(String id, RouteDraft draft) =>
-      throw UnimplementedError('update не ожидался');
+  Future<QuestRoute> update(String id, RouteDraft draft) {
+    updateCalls++;
+    final handler = updateHandler;
+    if (handler == null) throw UnimplementedError('update не ожидался');
+    return handler(id, draft);
+  }
 
   @override
   Future<void> delete(String id) =>
@@ -129,6 +136,64 @@ void main() {
       expect(viewModel.isSaving, isFalse);
       expect(viewModel.routes.single.id, 'local-test');
       expect(viewModel.status, CatalogStatus.data);
+    },
+  );
+
+  test(
+    'Q01 чистая функция проверяет минимум 30 минут для сложного маршрута',
+    () {
+      expect(
+        hardRouteDurationError(Difficulty.hard, 29),
+        'Сложный маршрут требует не менее 30 минут.',
+      );
+      expect(hardRouteDurationError(Difficulty.hard, null), isNotNull);
+      expect(hardRouteDurationError(Difficulty.hard, 30), isNull);
+      expect(hardRouteDurationError(Difficulty.medium, 25), isNull);
+    },
+  );
+
+  test(
+    'Q01 отклонённый сложный черновик не вызывает update, исправленный обновляет тот же ID',
+    () async {
+      final repository = FakeRouteRepository()
+        ..listHandlers.add(() async => [route])
+        ..updateHandler = (id, draft) async => QuestRoute(
+          id: id,
+          title: draft.title,
+          district: draft.district,
+          difficulty: draft.difficulty,
+          estimatedMinutes: draft.estimatedMinutes,
+        );
+      final viewModel = CatalogViewModel(repository);
+      addTearDown(viewModel.dispose);
+      await viewModel.load();
+      final before = viewModel.routes.single;
+
+      const rejected = RouteDraft(
+        title: 'Секреты старого рынка',
+        district: 'Торговые ряды',
+        difficulty: Difficulty.hard,
+        estimatedMinutes: 29,
+      );
+      expect(await viewModel.updateRoute(route.id, rejected), isFalse);
+      expect(repository.updateCalls, 0);
+      expect(viewModel.routes.single, same(before));
+      expect(
+        viewModel.fieldErrors['estimated_minutes'],
+        'Сложный маршрут требует не менее 30 минут.',
+      );
+
+      const corrected = RouteDraft(
+        title: 'Секреты старого рынка',
+        district: 'Торговые ряды',
+        difficulty: Difficulty.hard,
+        estimatedMinutes: 30,
+      );
+      expect(await viewModel.updateRoute(route.id, corrected), isTrue);
+      expect(repository.updateCalls, 1);
+      expect(viewModel.routes.single.id, route.id);
+      expect(viewModel.routes.single.difficulty, Difficulty.hard);
+      expect(viewModel.routes.single.estimatedMinutes, 30);
     },
   );
 }
