@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+.pytest_cache/
+city_quest.db
+city_quest.db-shm
+city_quest.db-wal
+*.pyc

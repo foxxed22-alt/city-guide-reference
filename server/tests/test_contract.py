@@ -1,277 +1,308 @@
-from __future__ import annotations
+"""HTTP contract tests matching the Flutter client's expectations."""
 
-import os
-import secrets
-
-import pytest
-from fastapi.testclient import TestClient
-
-from app import PASSWORD_ENVIRON, create_app
+from conftest import auth, login
 
 
-@pytest.fixture(autouse=True)
-def local_passwords(monkeypatch: pytest.MonkeyPatch) -> None:
-    for key in PASSWORD_ENVIRON.values():
-        monkeypatch.setenv(key, secrets.token_urlsafe(24))
+def test_session_login_check_logout_and_revocation(client):
+    token = login(client)
+
+    check = client.get("/api/v1/session", headers=auth(token))
+    assert check.status_code == 200
+    assert check.json()["user_id"] == "walker-one"
+    assert 0 < check.json()["expires_in"] <= 3600
+
+    logout = client.delete("/api/v1/session", headers=auth(token))
+    assert logout.status_code == 204
+    assert logout.content == b""
+
+    revoked = client.get("/api/v1/session", headers=auth(token))
+    assert revoked.status_code == 401
+    assert revoked.json()["detail"]["code"] == "invalid_token"
 
 
-@pytest.fixture()
-def client() -> TestClient:
-    return TestClient(create_app(mode="demo", token_ttl_seconds=3600))
-
-
-@pytest.fixture()
-def protected_client() -> TestClient:
-    return TestClient(create_app(mode="protected", token_ttl_seconds=3600))
-
-
-def login(client: TestClient, username: str) -> dict[str, str]:
+def test_login_rejects_bad_credentials(client):
     response = client.post(
         "/api/v1/session",
-        json={"username": username, "password": os.environ[PASSWORD_ENVIRON[username]]},
+        json={"username": "walker-one", "password": "wrong"},
     )
-    assert response.status_code == 200, response.text
-    token = response.json()["access_token"]
-    return {"Authorization": f"Bearer {token}"}
+    assert response.status_code == 401
+    assert response.json() == {
+        "detail": {"code": "invalid_credentials", "message": "Неверное имя пользователя или пароль"}
+    }
 
 
-def test_catalog_pagination_search_and_filter(client: TestClient) -> None:
-    first = client.get("/api/v1/routes", params={"limit": 2})
-    assert first.status_code == 200
-    assert [item["id"] for item in first.json()["items"]] == [
-        "courtyard-signs",
-        "market-secrets",
+def test_all_owner_scoped_endpoints_require_bearer(client):
+    checks = [
+        client.get("/api/v1/session"),
+        client.get("/api/v1/routes"),
+        client.post("/api/v1/routes", json={"title": "A", "district": "B", "difficulty": "easy"}),
+        client.get("/api/v1/routes/market-secrets"),
+        client.patch("/api/v1/routes/market-secrets", json={"title": "A"}),
+        client.delete("/api/v1/routes/market-secrets"),
+        client.get("/api/v1/routes/market-secrets/progress"),
+        client.put("/api/v1/routes/market-secrets/progress/market-gate"),
+        client.get("/api/v1/routes/market-secrets/snapshot"),
+        client.get("/api/v1/routes/market-secrets/map"),
     ]
+    assert [response.status_code for response in checks] == [401] * len(checks)
+    assert all(response.json()["detail"]["code"] == "invalid_token" for response in checks)
+    assert all(response.headers.get("www-authenticate") == "Bearer" for response in checks)
+
+
+def test_expired_token_is_unauthorized(client, server):
+    _, db_path = server
+    from conftest import expire_token
+
+    token = login(client)
+    expire_token(db_path, token)
+    response = client.get("/api/v1/routes", headers=auth(token))
+    assert response.status_code == 401
+    assert response.json()["detail"]["code"] == "invalid_token"
+
+
+def test_catalog_pagination_and_seed_shape(client, headers):
+    first = client.get("/api/v1/routes", headers=headers, params={"limit": 2})
+    assert first.status_code == 200
+    assert [item["id"] for item in first.json()["items"]] == ["courtyard-signs", "market-secrets"]
     assert first.json()["next_offset"] == 2
 
-    second = client.get("/api/v1/routes", params={"limit": 2, "offset": 2})
-    assert second.status_code == 200
+    second = client.get("/api/v1/routes", headers=headers, params={"limit": 2, "offset": 2})
     assert [item["id"] for item in second.json()["items"]] == ["tram-trail"]
     assert second.json()["next_offset"] is None
 
-    market = client.get("/api/v1/routes", params={"q": "рынка", "difficulty": "medium"})
-    assert market.status_code == 200
-    assert [item["id"] for item in market.json()["items"]] == ["market-secrets"]
-
-    easy = client.get("/api/v1/routes", params={"q": "рынка", "difficulty": "easy"})
-    assert easy.status_code == 200
-    assert easy.json() == {"items": [], "next_offset": None}
-
-    district = client.get(
-        "/api/v1/routes",
-        params={"q": "торговые", "difficulty": "medium", "search_in": "title_or_district"},
-    )
-    assert [item["id"] for item in district.json()["items"]] == ["market-secrets"]
-
-
-def test_route_card_has_q01_initial_data_and_checkpoints(client: TestClient) -> None:
-    response = client.get("/api/v1/routes/market-secrets")
-    assert response.status_code == 200
-    body = response.json()
+    detail = client.get("/api/v1/routes/market-secrets", headers=headers)
+    assert detail.status_code == 200
+    body = detail.json()
     assert body["title"] == "Секреты старого рынка"
     assert body["district"] == "Торговые ряды"
     assert body["difficulty"] == "medium"
     assert body["estimated_minutes"] == 25
-    assert [cp["id"] for cp in body["checkpoints"]] == ["market-gate"]
+    assert [(cp["id"], cp["position"]) for cp in body["checkpoints"]] == [
+        ("market-gate", 1),
+        ("market-rows", 2),
+    ]
+    assert not any("latitude" in cp or "longitude" in cp for cp in body["checkpoints"])
 
-    missing = client.get("/api/v1/routes/not-there")
+
+def test_catalog_search_and_filters(client, headers):
+    response = client.get("/api/v1/routes", headers=headers, params={"q": "рынка", "limit": 10})
+    assert [item["id"] for item in response.json()["items"]] == ["market-secrets"]
+
+    response = client.get(
+        "/api/v1/routes",
+        headers=headers,
+        params={"q": "депо", "search_in": "title_or_district", "limit": 10},
+    )
+    assert [item["id"] for item in response.json()["items"]] == ["tram-trail"]
+
+    response = client.get("/api/v1/routes", headers=headers, params={"difficulty": "easy", "limit": 10})
+    assert [item["id"] for item in response.json()["items"]] == ["courtyard-signs"]
+
+    response = client.get("/api/v1/routes", headers=headers, params={"q": "нет такого", "limit": 10})
+    assert response.json() == {"items": [], "next_offset": None}
+
+
+def test_owner_scoped_catalog_isolation(client, headers, walker_two_headers):
+    one = client.get("/api/v1/routes", headers=headers, params={"limit": 20}).json()["items"]
+    two = client.get("/api/v1/routes", headers=walker_two_headers, params={"limit": 20}).json()["items"]
+    assert {item["id"] for item in one} == {"courtyard-signs", "market-secrets", "tram-trail"}
+    assert {item["id"] for item in two} == {"river-letters", "north-lookouts", "arcade-passages"}
+
+    for endpoint in (
+        "/api/v1/routes/market-secrets",
+        "/api/v1/routes/market-secrets/progress",
+        "/api/v1/routes/market-secrets/snapshot",
+        "/api/v1/routes/market-secrets/map",
+    ):
+        response = client.get(endpoint, headers=walker_two_headers)
+        assert response.status_code == 404
+
+    patch = client.patch("/api/v1/routes/market-secrets", headers=walker_two_headers, json={"title": "Чужой"})
+    delete = client.delete("/api/v1/routes/market-secrets", headers=walker_two_headers)
+    assert patch.status_code == 404
+    assert delete.status_code == 404
+
+
+def test_route_crud_location_and_explicit_null_patch(client, headers):
+    create = client.post(
+        "/api/v1/routes",
+        headers=headers,
+        json={"title": "Новый маршрут", "district": "Центр", "difficulty": "easy", "estimated_minutes": 15},
+    )
+    assert create.status_code == 201
+    assert create.headers["location"].startswith("/api/v1/routes/")
+    created = create.json()
+    assert created["checkpoints"] == []
+    assert created["estimated_minutes"] == 15
+
+    patch = client.patch(
+        create.headers["location"],
+        headers=headers,
+        json={"district": "Север", "estimated_minutes": None},
+    )
+    assert patch.status_code == 200
+    assert patch.json()["title"] == "Новый маршрут"
+    assert patch.json()["district"] == "Север"
+    assert patch.json()["estimated_minutes"] is None
+
+    delete = client.delete(create.headers["location"], headers=headers)
+    assert delete.status_code == 204
+    assert delete.content == b""
+    missing = client.get(create.headers["location"], headers=headers)
     assert missing.status_code == 404
     assert missing.json()["detail"]["code"] == "route_not_found"
 
 
-def test_crud_partial_patch_explicit_null_and_delete(client: TestClient) -> None:
-    created = client.post(
+def test_route_validation_and_hard_route_rule(client, headers):
+    missing = client.post("/api/v1/routes", headers=headers, json={"title": "A"})
+    assert missing.status_code == 422
+    assert isinstance(missing.json()["detail"], list)
+    assert missing.json()["detail"][0]["loc"][:2] == ["body", "district"]
+
+    blank = client.post(
         "/api/v1/routes",
-        json={
-            "title": "Голоса набережной",
-            "district": "Старый центр",
-            "difficulty": "easy",
-            "estimated_minutes": 30,
-        },
+        headers=headers,
+        json={"title": "   ", "district": "Центр", "difficulty": "easy"},
     )
-    assert created.status_code == 201, created.text
-    body = created.json()
-    route_id = body["id"]
-    assert created.headers["location"] == f"/api/v1/routes/{route_id}"
-    assert body["estimated_minutes"] == 30
+    assert blank.status_code == 422
+    assert isinstance(blank.json()["detail"], list)
 
-    patched = client.patch(f"/api/v1/routes/{route_id}", json={"district": "Речной квартал"})
-    assert patched.status_code == 200
-    assert patched.json()["district"] == "Речной квартал"
-    assert patched.json()["estimated_minutes"] == 30
-
-    cleared = client.patch(f"/api/v1/routes/{route_id}", json={"estimated_minutes": None})
-    assert cleared.status_code == 200
-    assert cleared.json()["estimated_minutes"] is None
-
-    deleted = client.delete(f"/api/v1/routes/{route_id}")
-    assert deleted.status_code == 204
-    assert deleted.content == b""
-    assert client.get(f"/api/v1/routes/{route_id}").status_code == 404
-
-
-@pytest.mark.parametrize(
-    ("payload", "field"),
-    [
-        ({"title": "", "district": "Район", "difficulty": "easy"}, "title"),
-        ({"title": "Маршрут", "district": "Район", "difficulty": "easy", "estimated_minutes": 0}, "estimated_minutes"),
-        ({"title": "Маршрут", "district": "Район", "difficulty": "hard", "estimated_minutes": 29}, "estimated_minutes"),
-        ({"title": "Маршрут", "district": "Район", "difficulty": "hard"}, "estimated_minutes"),
-    ],
-)
-def test_structured_422_field_errors(client: TestClient, payload: dict, field: str) -> None:
-    response = client.post("/api/v1/routes", json=payload)
-    assert response.status_code == 422, response.text
-    detail = response.json()["detail"]
-    assert isinstance(detail, list)
-    assert detail[0]["loc"][-1] == field
-    assert detail[0]["msg"]
-
-
-def test_session_login_check_logout_and_wrong_password(client: TestClient) -> None:
-    wrong = client.post(
-        "/api/v1/session",
-        json={"username": "walker-one", "password": "wrong"},
+    hard = client.post(
+        "/api/v1/routes",
+        headers=headers,
+        json={"title": "Hard", "district": "Hills", "difficulty": "hard", "estimated_minutes": 20},
     )
-    assert wrong.status_code == 401
-    assert wrong.json()["detail"]["code"] == "invalid_credentials"
+    assert hard.status_code == 422
+    assert hard.json() == {
+        "detail": [
+            {
+                "loc": ["body", "estimated_minutes"],
+                "msg": "для сложного маршрута нужно не менее 30 минут",
+                "type": "value_error",
+            }
+        ]
+    }
 
-    created = client.post(
-        "/api/v1/session",
-        json={
-            "username": "walker-one",
-            "password": os.environ[PASSWORD_ENVIRON["walker-one"]],
-        },
+    hard_ok = client.post(
+        "/api/v1/routes",
+        headers=headers,
+        json={"title": "Hard", "district": "Hills", "difficulty": "hard", "estimated_minutes": 30},
     )
-    assert created.status_code == 200
-    body = created.json()
-    assert body["user_id"] == "walker-one"
-    assert body["access_token"]
-    assert body["expires_in"] > 0
-
-    headers = {"Authorization": f"Bearer {body['access_token']}"}
-    checked = client.get("/api/v1/session", headers=headers)
-    assert checked.status_code == 200
-    assert checked.json()["user_id"] == "walker-one"
-    assert checked.json()["expires_in"] > 0
-
-    assert client.delete("/api/v1/session", headers=headers).status_code == 204
-    assert client.get("/api/v1/session", headers=headers).status_code == 401
+    assert hard_ok.status_code == 201
+    downgrade = client.patch(hard_ok.headers["location"], headers=headers, json={"estimated_minutes": 29})
+    assert downgrade.status_code == 422
+    assert downgrade.json()["detail"][0]["loc"] == ["body", "estimated_minutes"]
 
 
-def test_q01_progress_profiles_agree_with_geometry() -> None:
-    for profile, total in (("12", 2), ("13", 1)):
-        with TestClient(create_app(profile=profile, mode="protected")) as client:
-            headers = login(client, "walker-one")
-            path = "/api/v1/routes/market-secrets"
-            route = client.get(path, headers=headers).json()
-            marked = client.put(f"{path}/progress/market-gate", headers=headers)
-            assert marked.status_code == 200
-            assert marked.json()["total_count"] == total
-            assert marked.json()["completed_count"] == 1
-            geometry = client.get(f"{path}/map", headers=headers).json()
-            assert [feature["id"] for feature in geometry["features"][1:]] == [
-                point["id"] for point in route["checkpoints"]
-            ]
-
-
-def test_progress_order_conflict_repeat_and_two_users(client: TestClient) -> None:
-    headers_one = login(client, "walker-one")
-    headers_two = login(client, "walker-two")
-
-    initial = client.get("/api/v1/routes/tram-trail/progress", headers=headers_one)
+def test_progress_ordered_marking_conflict_and_idempotent_repeat(client, headers):
+    initial = client.get("/api/v1/routes/market-secrets/progress", headers=headers)
     assert initial.status_code == 200
-    assert initial.json()["completed_checkpoint_ids"] == []
-    assert initial.json()["next_checkpoint_id"] == "tram-depot"
+    assert initial.json() == {
+        "route_id": "market-secrets",
+        "completed_checkpoint_ids": [],
+        "completed_count": 0,
+        "total_count": 2,
+        "next_checkpoint_id": "market-gate",
+        "updated_at": None,
+    }
 
-    skipped = client.put("/api/v1/routes/tram-trail/progress/tram-clock", headers=headers_one)
-    assert skipped.status_code == 409
-    assert skipped.json()["detail"]["code"] == "checkpoint_order_conflict"
-    assert skipped.json()["detail"]["details"]["expected_checkpoint_id"] == "tram-depot"
+    conflict = client.put("/api/v1/routes/market-secrets/progress/market-rows", headers=headers)
+    assert conflict.status_code == 409
+    detail = conflict.json()["detail"]
+    assert detail["code"] == "checkpoint_order_conflict"
+    assert detail["details"]["expected_checkpoint_id"] == "market-gate"
+    assert detail["details"]["progress"]["next_checkpoint_id"] == "market-gate"
 
-    first = client.put("/api/v1/routes/tram-trail/progress/tram-depot", headers=headers_one)
+    first = client.put("/api/v1/routes/market-secrets/progress/market-gate", headers=headers)
     assert first.status_code == 200
-    assert first.json()["completed_checkpoint_ids"] == ["tram-depot"]
-    assert first.json()["completed_count"] == 1
-    assert first.json()["total_count"] == 2
-    assert first.json()["next_checkpoint_id"] == "tram-clock"
+    assert first.json()["completed_checkpoint_ids"] == ["market-gate"]
+    assert first.json()["next_checkpoint_id"] == "market-rows"
+    first_updated_at = first.json()["updated_at"]
+    assert first_updated_at
 
-    repeated = client.put("/api/v1/routes/tram-trail/progress/tram-depot", headers=headers_one)
-    assert repeated.status_code == 200
-    assert repeated.json()["completed_checkpoint_ids"] == ["tram-depot"]
-    assert repeated.json()["next_checkpoint_id"] == "tram-clock"
+    repeat = client.put("/api/v1/routes/market-secrets/progress/market-gate", headers=headers)
+    assert repeat.status_code == 200
+    assert repeat.json() == first.json()
+    assert repeat.json()["updated_at"] == first_updated_at
 
-    other_user = client.get("/api/v1/routes/tram-trail/progress", headers=headers_two)
-    assert other_user.status_code == 200
-    assert other_user.json()["completed_checkpoint_ids"] == []
-    assert other_user.json()["next_checkpoint_id"] == "tram-depot"
-
-    finished = client.put("/api/v1/routes/tram-trail/progress/tram-clock", headers=headers_one)
-    assert finished.status_code == 200
-    assert finished.json()["completed_checkpoint_ids"] == ["tram-depot", "tram-clock"]
-    assert finished.json()["next_checkpoint_id"] is None
-
-    wrong_route = client.put("/api/v1/routes/market-secrets/progress/tram-depot", headers=headers_one)
-    assert wrong_route.status_code == 404
+    second = client.put("/api/v1/routes/market-secrets/progress/market-rows", headers=headers)
+    assert second.status_code == 200
+    assert second.json()["completed_checkpoint_ids"] == ["market-gate", "market-rows"]
+    assert second.json()["completed_count"] == 2
+    assert second.json()["next_checkpoint_id"] is None
 
 
-def test_snapshot_contains_consistent_route_and_personal_progress(client: TestClient) -> None:
-    headers_one = login(client, "walker-one")
-    headers_two = login(client, "walker-two")
-    client.put("/api/v1/routes/tram-trail/progress/tram-depot", headers=headers_one)
+def test_progress_unknown_checkpoint_and_empty_route(client, headers):
+    unknown = client.put("/api/v1/routes/market-secrets/progress/no-such-point", headers=headers)
+    assert unknown.status_code == 404
+    assert unknown.json()["detail"]["code"] == "checkpoint_not_found"
 
-    snapshot = client.get("/api/v1/routes/tram-trail/snapshot", headers=headers_one)
-    assert snapshot.status_code == 200
-    body = snapshot.json()
-    assert body["route"]["id"] == "tram-trail"
-    assert body["progress"]["route_id"] == "tram-trail"
-    assert body["route"]["checkpoints"][0]["hint"]
-    assert body["progress"]["completed_checkpoint_ids"] == ["tram-depot"]
-
-    other = client.get("/api/v1/routes/tram-trail/snapshot", headers=headers_two)
-    assert other.json()["progress"]["completed_checkpoint_ids"] == []
+    empty = client.get("/api/v1/routes/courtyard-signs/progress", headers=headers)
+    assert empty.status_code == 200
+    assert empty.json()["total_count"] == 0
+    assert empty.json()["next_checkpoint_id"] is None
 
 
-def test_progress_and_snapshot_require_session_in_demo(client: TestClient) -> None:
-    assert client.get("/api/v1/routes/tram-trail/progress").status_code == 401
-    assert client.get("/api/v1/routes/tram-trail/snapshot").status_code == 401
+def test_snapshot_shape_and_consistency(client, headers):
+    response = client.get("/api/v1/routes/market-secrets/snapshot", headers=headers)
+    assert response.status_code == 200
+    body = response.json()
+    assert sorted(body) == ["progress", "route"]
+    assert body["route"]["id"] == body["progress"]["route_id"]
+    ordered = [cp["id"] for cp in sorted(body["route"]["checkpoints"], key=lambda cp: cp["position"])]
+    unfinished = [cp_id for cp_id in ordered if cp_id not in body["progress"]["completed_checkpoint_ids"]]
+    assert body["progress"]["next_checkpoint_id"] == unfinished[0]
 
 
-def test_map_feature_collection_and_missing_geometry(client: TestClient) -> None:
-    response = client.get("/api/v1/routes/market-secrets/map")
+def test_map_geojson_and_missing_map(client, headers):
+    response = client.get("/api/v1/routes/market-secrets/map", headers=headers)
     assert response.status_code == 200
     body = response.json()
     assert body["type"] == "FeatureCollection"
-    kinds = [feature["properties"]["kind"] for feature in body["features"]]
-    assert "route" in kinds
-    assert "checkpoint" in kinds
-    line = next(f for f in body["features"] if f["properties"]["kind"] == "route")
-    point = next(f for f in body["features"] if f["properties"]["kind"] == "checkpoint")
+    line = body["features"][0]
     assert line["id"] == "market-secrets"
-    assert point["id"] == "market-gate"
-    assert point["properties"]["position"] == 1
-    assert len(point["geometry"]["coordinates"]) == 2
+    assert line["properties"] == {"id": "market-secrets", "kind": "route", "title": "Секреты старого рынка"}
+    assert line["geometry"]["type"] == "LineString"
+    assert line["geometry"]["coordinates"] == [[30.3298, 59.9312], [30.3311, 59.9317], [30.3324, 59.9322]]
 
-    missing = client.get("/api/v1/routes/courtyard-signs/map")
+    points = body["features"][1:]
+    assert [point["id"] for point in points] == ["market-gate", "market-rows"]
+    assert points[0]["geometry"] == {"type": "Point", "coordinates": [30.3298, 59.9312]}
+    assert points[0]["properties"] == {
+        "id": "market-gate",
+        "kind": "checkpoint",
+        "title": "Ворота старого рынка",
+        "position": 1,
+    }
+
+    missing = client.get("/api/v1/routes/courtyard-signs/map", headers=headers)
     assert missing.status_code == 404
     assert missing.json()["detail"]["code"] == "map_not_found"
 
 
-def test_protected_mode_requires_bearer_for_catalog_and_crud(protected_client: TestClient) -> None:
-    assert protected_client.get("/api/v1/routes").status_code == 401
-    assert protected_client.get("/api/v1/routes/market-secrets").status_code == 401
-    assert protected_client.get("/api/v1/routes/market-secrets/map").status_code == 401
+def test_query_validation_errors_are_fastapi_lists(client, headers):
+    response = client.get("/api/v1/routes", headers=headers, params={"limit": 0})
+    assert response.status_code == 422
+    assert isinstance(response.json()["detail"], list)
+    assert response.json()["detail"][0]["loc"] == ["query", "limit"]
 
-    headers = login(protected_client, "walker-one")
-    assert protected_client.get("/api/v1/routes", headers=headers).status_code == 200
-    assert protected_client.get("/api/v1/routes/market-secrets/map", headers=headers).status_code == 200
+    response = client.get("/api/v1/routes", headers=headers, params={"search_in": "district"})
+    assert response.status_code == 422
+    assert isinstance(response.json()["detail"], list)
 
 
-def test_invalid_query_values_are_structured_validation_errors(client: TestClient) -> None:
-    bad_limit = client.get("/api/v1/routes", params={"limit": 0})
-    assert bad_limit.status_code == 422
-    assert bad_limit.json()["detail"][0]["loc"][-1] == "limit"
+def test_invalid_difficulty_filter_is_a_validation_error(client, headers):
+    response = client.get("/api/v1/routes", headers=headers, params={"difficulty": "impossible"})
+    assert response.status_code == 422
+    assert isinstance(response.json()["detail"], list)
+    assert response.json()["detail"][0]["loc"] == ["query", "difficulty"]
 
-    bad_difficulty = client.get("/api/v1/routes", params={"difficulty": "extreme"})
-    assert bad_difficulty.status_code == 422
-    assert bad_difficulty.json()["detail"][0]["loc"][-1] == "difficulty"
+def test_patch_rejects_explicit_null_for_non_nullable_fields(client, headers):
+    response = client.patch("/api/v1/routes/market-secrets", headers=headers, json={"title": None})
+    assert response.status_code == 422
+    assert isinstance(response.json()["detail"], list)
+    assert response.json()["detail"][0]["loc"] == ["body", "title"]
+
+    response = client.patch("/api/v1/routes/market-secrets", headers=headers, json={"difficulty": None})
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", "difficulty"]
