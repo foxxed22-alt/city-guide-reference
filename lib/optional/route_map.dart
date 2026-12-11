@@ -175,15 +175,18 @@ class _RouteMapViewState extends State<RouteMapView> {
     }
   }
 
-  void _handleStyleLoaded(List<Geographic> points) {
+  void _handleStyleLoaded(LngLatBounds bounds) {
     _styleTimeout?.cancel();
     final controller = _controller;
-    if (points.length > 1 && controller != null) {
+    final hasExtent =
+        bounds.longitudeEast != bounds.longitudeWest ||
+        bounds.latitudeNorth != bounds.latitudeSouth;
+    if (hasExtent && controller != null) {
       unawaited(
         controller
             .fitBounds(
-              bounds: LngLatBounds.fromPoints(points),
-              padding: const EdgeInsets.all(36),
+              bounds: bounds,
+              padding: const EdgeInsets.fromLTRB(44, 44, 44, 62),
               nativeDuration: const Duration(milliseconds: 350),
             )
             .catchError((Object error) {
@@ -279,6 +282,12 @@ class _RouteMapViewState extends State<RouteMapView> {
         Geographic(lon: point.longitude, lat: point.latitude),
     ];
 
+    final bounds = LngLatBounds.fromPoints(cameraPoints);
+    final center = Geographic(
+      lon: (bounds.longitudeWest + bounds.longitudeEast) / 2,
+      lat: (bounds.latitudeSouth + bounds.latitudeNorth) / 2,
+    );
+
     return SizedBox(
       height: widget.height,
       child: ClipRRect(
@@ -294,15 +303,15 @@ class _RouteMapViewState extends State<RouteMapView> {
                   key: ValueKey('route-map-${widget.routeId}-$_mapReset'),
                   options: MapOptions(
                     initStyle: style,
-                    initCenter: cameraPoints.first,
-                    initZoom: 16,
+                    initCenter: center,
+                    initZoom: cameraPoints.length == 1 ? 16 : 14,
                     minZoom: 2,
                     maxZoom: 19,
                   ),
                   layers: _layersFor(geometry),
                   children: const [SourceAttribution(keepExpanded: true)],
                   onMapCreated: (controller) => _controller = controller,
-                  onStyleLoaded: (_) => _handleStyleLoaded(cameraPoints),
+                  onStyleLoaded: (_) => _handleStyleLoaded(bounds),
                 ),
               ),
               if (_basemapError)
