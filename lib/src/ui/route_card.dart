@@ -12,8 +12,8 @@ class RouteCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Card(
-      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onOpen,
         child: Padding(
@@ -21,7 +21,19 @@ class RouteCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.route_outlined, color: theme.colorScheme.primary),
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: scheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.route_outlined,
+                  color: scheme.onPrimaryContainer,
+                  size: 22,
+                ),
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -29,21 +41,28 @@ class RouteCard extends StatelessWidget {
                   children: [
                     Text(
                       route.title,
-                      style: theme.textTheme.titleMedium,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
                       softWrap: true,
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 4),
                     Text(
                       route.district,
-                      style: theme.textTheme.bodyMedium,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
                       softWrap: true,
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '${formatDuration(route.estimatedMinutes)}\nСложность: ${difficultyLabel(route.difficulty)}',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+                    const SizedBox(height: 10),
+                    _MetaLine(
+                      icon: Icons.schedule_outlined,
+                      text: formatDuration(route.estimatedMinutes),
+                    ),
+                    const SizedBox(height: 4),
+                    _MetaLine(
+                      icon: Icons.star_outline,
+                      text: 'Сложность: ${difficultyLabel(route.difficulty)}',
                     ),
                   ],
                 ),
@@ -52,6 +71,36 @@ class RouteCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _MetaLine extends StatelessWidget {
+  const _MetaLine({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.onSurfaceVariant;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Icon(icon, size: 16, color: color),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            text,
+            style: theme.textTheme.bodySmall?.copyWith(color: color),
+            softWrap: true,
+          ),
+        ),
+      ],
     );
   }
 }

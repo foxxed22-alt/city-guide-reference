@@ -134,6 +134,7 @@ class _RouteFormScreenState extends State<RouteFormScreen> {
     final title = widget.isEditing
         ? 'Редактировать маршрут'
         : 'Добавить маршрут';
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
     return PopScope(
       canPop: _submitted || !_isDirty(),
       onPopInvokedWithResult: (didPop, result) {
@@ -145,7 +146,7 @@ class _RouteFormScreenState extends State<RouteFormScreen> {
           child: Form(
             key: _formKey,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+              padding: EdgeInsets.fromLTRB(20, 16, 20, 32 + bottomInset),
               children: [
                 TextFormField(
                   controller: _titleController,
@@ -220,39 +221,44 @@ class _RouteFormScreenState extends State<RouteFormScreen> {
                     padding: const EdgeInsets.only(top: 12),
                     child: Semantics(
                       liveRegion: true,
-                      child: Text(
-                        error,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.errorContainer,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          error,
+                          style: TextStyle(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onErrorContainer,
+                          ),
                         ),
                       ),
                     ),
                   ),
                 const SizedBox(height: 24),
-                Row(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(
-                      child: FilledButton.icon(
-                        key: const ValueKey('route-save'),
-                        onPressed: viewModel.isSaving ? null : _save,
-                        icon: viewModel.isSaving
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Icon(Icons.save_outlined),
-                        label: const Text('Сохранить'),
-                      ),
+                    FilledButton.icon(
+                      key: const ValueKey('route-save'),
+                      onPressed: viewModel.isSaving ? null : _save,
+                      icon: viewModel.isSaving
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.save_outlined),
+                      label: const Text('Сохранить'),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: viewModel.isSaving ? null : _requestExit,
-                        child: const Text('Отмена'),
-                      ),
+                    const SizedBox(height: 12),
+                    OutlinedButton(
+                      onPressed: viewModel.isSaving ? null : _requestExit,
+                      child: const Text('Отмена'),
                     ),
                   ],
                 ),

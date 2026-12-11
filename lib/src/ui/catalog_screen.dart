@@ -68,7 +68,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
         icon: const Icon(Icons.add),
         label: const Text('Добавить маршрут'),
       ),
-      body: _buildBody(viewModel),
+      body: SafeArea(top: false, child: _buildBody(viewModel)),
     );
   }
 
@@ -122,7 +122,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
       });
     }
 
-    return Column(
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+
+    final header = Column(
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
@@ -163,94 +165,121 @@ class _CatalogScreenState extends State<CatalogScreen> {
                       if (selected) _select(difficulty);
                     },
                   ),
-                TextButton.icon(
-                  onPressed: _resetFilters,
-                  icon: const Icon(Icons.filter_alt_off_outlined),
-                  label: const Text('Сбросить'),
-                ),
               ],
             ),
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              viewModel.usesServerSearch
-                  ? 'Загружено: ${visibleRoutes.length}'
-                  : 'Совпадений: ${visibleRoutes.length}',
-              style: Theme.of(context).textTheme.labelMedium,
-            ),
+          padding: const EdgeInsets.fromLTRB(16, 0, 8, 4),
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            children: [
+              Text(
+                viewModel.usesServerSearch
+                    ? 'Загружено: ${visibleRoutes.length}'
+                    : 'Совпадений: ${visibleRoutes.length}',
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+              TextButton.icon(
+                onPressed: _resetFilters,
+                icon: const Icon(Icons.filter_alt_off_outlined),
+                label: const Text('Сбросить'),
+              ),
+            ],
           ),
         ),
-        Expanded(
-          child: viewModel.isLoading
-              ? const Center(
-                  child: CircularProgressIndicator(
-                    semanticsLabel: 'Загрузка каталога',
-                  ),
-                )
-              : viewModel.status == CatalogStatus.error
-              ? _MessagePane(
-                  icon: Icons.cloud_off_outlined,
-                  title: 'Не удалось загрузить каталог',
-                  message: viewModel.errorMessage ?? 'Проверьте соединение.',
-                  action: FilledButton(
-                    onPressed: viewModel.load,
-                    child: const Text('Повторить'),
-                  ),
-                )
-              : visibleRoutes.isEmpty
-              ? _MessagePane(
-                  icon: Icons.search_off_outlined,
-                  title: 'Ничего не найдено',
-                  message: 'Измените запрос или сбросьте фильтры.',
-                  action: OutlinedButton(
-                    onPressed: _resetFilters,
-                    child: const Text('Сбросить'),
-                  ),
-                )
-              : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 88),
-                  itemCount: visibleRoutes.length + (viewModel.hasMore ? 1 : 0),
-                  itemBuilder: (context, index) {
-                    if (index == visibleRoutes.length) {
-                      return Column(
-                        children: [
-                          if (viewModel.errorMessage case final message?)
-                            Padding(
-                              padding: const EdgeInsets.all(8),
-                              child: Text(message),
-                            ),
-                          if (viewModel.isLoadingMore)
-                            const CircularProgressIndicator(
-                              semanticsLabel: 'Загрузка следующей страницы',
-                            )
-                          else
-                            OutlinedButton(
-                              onPressed: viewModel.loadNext,
-                              child: Text(
-                                viewModel.errorMessage == null
-                                    ? 'Загрузить ещё'
-                                    : 'Повторить загрузку',
-                              ),
-                            ),
-                        ],
-                      );
-                    }
-                    final route = visibleRoutes[index];
-                    return RouteCard(
-                      key: ValueKey(route.id),
-                      route: route,
-                      onOpen: () => context.pushNamed(
-                        'route-details',
-                        pathParameters: {'routeId': route.id},
+      ],
+    );
+
+    final content = <Widget>[
+      if (viewModel.isLoading)
+        const SliverFillRemaining(
+          hasScrollBody: false,
+          child: Center(
+            child: CircularProgressIndicator(
+              semanticsLabel: 'Загрузка каталога',
+            ),
+          ),
+        )
+      else if (viewModel.status == CatalogStatus.error)
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: _MessagePane(
+            icon: Icons.cloud_off_outlined,
+            title: 'Не удалось загрузить каталог',
+            message: viewModel.errorMessage ?? 'Проверьте соединение.',
+            action: FilledButton(
+              onPressed: viewModel.load,
+              child: const Text('Повторить'),
+            ),
+          ),
+        )
+      else if (visibleRoutes.isEmpty)
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: _MessagePane(
+            icon: Icons.search_off_outlined,
+            title: 'Ничего не найдено',
+            message: 'Измените запрос или сбросьте фильтры.',
+            action: OutlinedButton(
+              onPressed: _resetFilters,
+              child: const Text('Сбросить'),
+            ),
+          ),
+        )
+      else
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(16, 4, 16, 124 + bottomInset),
+          sliver: SliverList(
+            delegate: SliverChildBuilderDelegate((context, index) {
+              if (index == visibleRoutes.length) {
+                return Column(
+                  children: [
+                    if (viewModel.errorMessage case final message?)
+                      Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: Text(message),
                       ),
-                    );
-                  },
+                    if (viewModel.isLoadingMore)
+                      const CircularProgressIndicator(
+                        semanticsLabel: 'Загрузка следующей страницы',
+                      )
+                    else
+                      OutlinedButton(
+                        onPressed: viewModel.loadNext,
+                        child: Text(
+                          viewModel.errorMessage == null
+                              ? 'Загрузить ещё'
+                              : 'Повторить загрузку',
+                        ),
+                      ),
+                  ],
+                );
+              }
+              final route = visibleRoutes[index];
+              return RouteCard(
+                key: ValueKey(route.id),
+                route: route,
+                onOpen: () => context.pushNamed(
+                  'route-details',
+                  pathParameters: {'routeId': route.id},
                 ),
+              );
+            }, childCount: visibleRoutes.length + (viewModel.hasMore ? 1 : 0)),
+          ),
         ),
+    ];
+
+    return CustomScrollView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [
+        SliverToBoxAdapter(child: header),
+        ...content,
       ],
     );
   }
