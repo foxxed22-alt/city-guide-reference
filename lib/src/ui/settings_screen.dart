@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../runtime/catalog_preferences.dart';
@@ -45,28 +44,6 @@ class SettingsScreen extends StatelessWidget {
               leading: const Icon(Icons.logout),
               onTap: session!.logout,
             ),
-          const ListTile(
-            leading: Icon(Icons.info_outline),
-            title: Text('Городской квест'),
-            subtitle: Text('Учебный каталог маршрутов Q01'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.route_outlined),
-            title: const Text('Открыть Секреты старого рынка'),
-            subtitle: const Text('Учебная ссылка по ID market-secrets'),
-            onTap: () => context.pushNamed(
-              'route-details',
-              pathParameters: {'routeId': 'market-secrets'},
-            ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.signpost_outlined),
-            title: const Text('Открыть Знаки тихих дворов'),
-            onTap: () => context.pushNamed(
-              'route-details',
-              pathParameters: {'routeId': 'courtyard-signs'},
-            ),
-          ),
         ],
       ),
     );

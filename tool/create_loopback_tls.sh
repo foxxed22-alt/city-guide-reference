@@ -21,11 +21,14 @@ CN = City Guide Local Verification CA
 [ca_extensions]
 basicConstraints = critical,CA:TRUE
 keyUsage = critical,keyCertSign,cRLSign
+subjectKeyIdentifier = hash
 [server_extensions]
 basicConstraints = CA:FALSE
 subjectAltName = IP:127.0.0.1
 keyUsage = digitalSignature,keyEncipherment
 extendedKeyUsage = serverAuth
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid,issuer
 CONFIG
 openssl req -x509 -newkey rsa:2048 -nodes -days 730 \
   -config certificate.cnf -keyout ca.key -out ca.pem
