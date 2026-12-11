@@ -18,3 +18,5 @@ flutter_*.log
 *.sqlite3
 *.sqlite3-*
 *.key
+*.db
+*.db-*
