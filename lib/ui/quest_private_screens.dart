@@ -6,8 +6,13 @@ import '../data/quest_snapshots.dart';
 import '../session/quest_session.dart';
 
 class QuestLoginScreen extends StatefulWidget {
-  const QuestLoginScreen({super.key, required this.session});
+  const QuestLoginScreen({
+    super.key,
+    required this.session,
+    this.onConfigureServer,
+  });
   final QuestSession session;
+  final VoidCallback? onConfigureServer;
 
   @override
   State<QuestLoginScreen> createState() => _QuestLoginScreenState();
@@ -35,7 +40,7 @@ class _QuestLoginScreenState extends State<QuestLoginScreen> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: widget.session,
     builder: (context, _) => Scaffold(
-      appBar: AppBar(title: const Text('Городской квест')),
+      appBar: AppBar(title: const Text('Городской гид')),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -47,6 +52,12 @@ class _QuestLoginScreenState extends State<QuestLoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    Icon(
+                      Icons.explore_outlined,
+                      size: 44,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    const SizedBox(height: 20),
                     Text(
                       'Вход',
                       style: Theme.of(context).textTheme.headlineMedium,
@@ -82,6 +93,13 @@ class _QuestLoginScreenState extends State<QuestLoginScreen> {
                     ),
                     if (widget.session.busy)
                       const LinearProgressIndicator(semanticsLabel: 'Вход'),
+                    if (widget.onConfigureServer != null)
+                      TextButton(
+                        onPressed: widget.session.busy
+                            ? null
+                            : widget.onConfigureServer,
+                        child: const Text('Адрес сервера'),
+                      ),
                   ],
                 ),
               ),
@@ -94,13 +112,18 @@ class _QuestLoginScreenState extends State<QuestLoginScreen> {
 }
 
 class QuestSessionCheckScreen extends StatelessWidget {
-  const QuestSessionCheckScreen({super.key, required this.session});
+  const QuestSessionCheckScreen({
+    super.key,
+    required this.session,
+    this.onConfigureServer,
+  });
   final QuestSession session;
+  final VoidCallback? onConfigureServer;
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: session,
     builder: (context, _) => Scaffold(
-      appBar: AppBar(title: const Text('Городской квест')),
+      appBar: AppBar(title: const Text('Городской гид')),
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -124,6 +147,11 @@ class QuestSessionCheckScreen extends StatelessWidget {
                   onPressed: session.invalidate,
                   child: const Text('Войти заново'),
                 ),
+                if (onConfigureServer != null)
+                  TextButton(
+                    onPressed: onConfigureServer,
+                    child: const Text('Адрес сервера'),
+                  ),
               ] else
                 const CircularProgressIndicator(
                   semanticsLabel: 'Проверка сессии',
@@ -253,10 +281,12 @@ class _QuestPrivateRouteScreenState extends State<QuestPrivateRouteScreen> {
         .where((point) => point['id'] == snapshot.nextId)
         .firstOrNull;
     final locale = MaterialLocalizations.of(context);
+    final theme = Theme.of(context);
+    final completed = seen is List ? seen.toSet() : <String>{};
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(snapshot?.route['title'] as String? ?? 'Маршрут'),
+        title: const Text('Маршрут'),
         actions: [
           if (snapshot != null) ...?widget.actions?.call(context, snapshot),
           if (snapshot != null && widget.editRoute != null)
@@ -291,43 +321,76 @@ class _QuestPrivateRouteScreenState extends State<QuestPrivateRouteScreen> {
           ],
           if (snapshot != null) ...[
             Text(
-              jsonString(snapshot.route, 'district'),
-              style: Theme.of(context).textTheme.titleLarge,
+              jsonString(snapshot.route, 'title'),
+              style: theme.textTheme.headlineSmall,
             ),
+            const SizedBox(height: 8),
+            Text(
+              jsonString(snapshot.route, 'district'),
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: 4),
             Text(switch (snapshot.route['estimated_minutes']) {
               final int minutes => 'Около $minutes мин',
               _ => 'Время прохождения пока неизвестно',
             }),
             if (snapshot.isCached)
-              Padding(
-                padding: const EdgeInsets.only(top: 16),
-                child: Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    'Сохранено ${locale.formatCompactDate(snapshot.receivedAt.toLocal())}, '
-                    '${locale.formatTimeOfDay(TimeOfDay.fromDateTime(snapshot.receivedAt.toLocal()), alwaysUse24HourFormat: true)}',
+              Card(
+                margin: const EdgeInsets.only(top: 16),
+                color: theme.colorScheme.secondaryContainer,
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      'Сохранено ${locale.formatCompactDate(snapshot.receivedAt.toLocal())}, '
+                      '${locale.formatTimeOfDay(TimeOfDay.fromDateTime(snapshot.receivedAt.toLocal()), alwaysUse24HourFormat: true)}',
+                    ),
                   ),
                 ),
               ),
             const SizedBox(height: 16),
             Semantics(
               liveRegion: true,
-              child: Text('Прогресс: $count из ${snapshot.checkpoints.length}'),
-            ),
-            if (next != null) ...[
-              const SizedBox(height: 12),
-              Text(
-                jsonString(next, 'title'),
-                style: Theme.of(context).textTheme.titleMedium,
+              child: Text(
+                'Прогресс: $count из ${snapshot.checkpoints.length}',
+                style: theme.textTheme.titleMedium,
               ),
-              Text(next['hint']! as String),
+            ),
+            if (snapshot.checkpoints.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              ExcludeSemantics(
+                child: LinearProgressIndicator(
+                  value: completed.length / snapshot.checkpoints.length,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
               const SizedBox(height: 12),
+              for (final (index, point) in snapshot.checkpoints.indexed)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: completed.contains(point['id'])
+                      ? const Icon(
+                          Icons.check_circle_outline,
+                          semanticLabel: 'Пройдена',
+                        )
+                      : CircleAvatar(radius: 14, child: Text('${index + 1}')),
+                  title: Text(jsonString(point, 'title')),
+                  subtitle: point['id'] == snapshot.nextId
+                      ? Text(point['hint']! as String)
+                      : null,
+                ),
+            ],
+            if (next != null) ...[
+              const SizedBox(height: 8),
               FilledButton(
                 onPressed: _busy || !_allowed ? null : () => _load(mark: true),
                 child: const Text('Отметить следующую точку'),
               ),
             ] else if (snapshot.checkpoints.isNotEmpty)
-              const Text('Маршрут пройден'),
+              const Text('Маршрут пройден')
+            else
+              const Text('Контрольных точек пока нет'),
             const SizedBox(height: 16),
             RouteShareButton(
               routeId: widget.id,

@@ -35,7 +35,7 @@ Future<void> main() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider<CatalogViewModel>.value(value: viewModel),
-        Provider<ValueNotifier<ThemeMode>>.value(value: themeMode),
+        ListenableProvider<ValueNotifier<ThemeMode>>.value(value: themeMode),
       ],
       child: CityQuestApp(router: router, themeMode: themeMode),
     ),

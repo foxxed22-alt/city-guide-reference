@@ -68,7 +68,7 @@ class QuestApi {
       pathSegments: ['api', 'v1', ...path],
       queryParameters: query,
     );
-    final request = http.Request(method, url);
+    final request = http.Request(method, url)..followRedirects = false;
     request.headers['Accept'] = 'application/json';
     if (token != null) request.headers['Authorization'] = 'Bearer $token';
     if (data != null) {

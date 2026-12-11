@@ -15,6 +15,8 @@ import '../src/data/memory_route_service.dart';
 import '../src/data/route_repository.dart';
 import 'catalog_preferences.dart';
 import 'catalog_sources.dart';
+import 'guide_http_client.dart';
+import 'guide_server.dart';
 
 class QuestRuntime {
   QuestRuntime._(
@@ -35,9 +37,10 @@ class QuestRuntime {
   final SnapshotRepository? snapshots;
   final http.Client? client;
 
-  static Future<QuestRuntime> open() async {
-    const endpoint = String.fromEnvironment('QUEST_API_BASE');
-    const protected = bool.fromEnvironment('QUEST_PROTECTED');
+  static Future<QuestRuntime> open({Uri? serverAddress}) async {
+    final endpoint = serverAddress?.origin ?? guideDefaultServer;
+    final protected =
+        serverAddress != null || const bool.fromEnvironment('QUEST_PROTECTED');
     const simulation = bool.fromEnvironment('QUEST_IN_MEMORY');
     const dbVersion = int.fromEnvironment('QUEST_DB_VERSION', defaultValue: 3);
     if (protected && Uri.tryParse(endpoint)?.scheme != 'https') {
@@ -56,6 +59,9 @@ class QuestRuntime {
             databaseFactory,
             seed: initial.map(encodeRoute).toList(),
             version: dbVersion,
+            databaseName: protected
+                ? snapshotDatabaseName(Uri.parse(endpoint))
+                : 'city_quest.db',
           );
 
     if (endpoint.isEmpty) {
@@ -67,9 +73,10 @@ class QuestRuntime {
         database: database,
       );
     }
-    final client = http.Client();
+    final address = Uri.parse(endpoint);
+    final client = protected ? guideHttpClient(address) : http.Client();
     try {
-      final api = QuestApi(Uri.parse(endpoint), client);
+      final api = QuestApi(address, client);
       SnapshotRepository? snapshots;
       final session = protected
           ? QuestSession(
@@ -104,6 +111,8 @@ class QuestRuntime {
       );
     } catch (_) {
       client.close();
+      preferences.dispose();
+      await database?.close();
       rethrow;
     }
   }

@@ -19,7 +19,7 @@ class CityQuestApp extends StatelessWidget {
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: themeMode,
       builder: (context, mode, _) => MaterialApp.router(
-        title: 'Городской квест',
+        title: 'Городской гид',
         debugShowCheckedModeBanner: false,
         locale: const Locale('ru'),
         supportedLocales: const [Locale('ru'), Locale('en')],

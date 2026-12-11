@@ -20,7 +20,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "education.cityquest.city_quest"
+        applicationId = "education.cityquest.reference"
         minSdk = maxOf(24, flutter.minSdkVersion)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

@@ -21,9 +21,10 @@ class QuestDatabase {
     DatabaseFactory factory, {
     List<Json> seed = const [],
     int version = 3,
+    String databaseName = 'city_quest.db',
   }) async => QuestDatabase(
     factory,
-    path.join(await factory.getDatabasesPath(), 'city_quest.db'),
+    path.join(await factory.getDatabasesPath(), databaseName),
     seed: seed,
     version: version,
   );

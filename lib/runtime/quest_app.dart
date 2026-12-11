@@ -22,8 +22,9 @@ import 'catalog_sources.dart';
 import 'quest_runtime.dart';
 
 class QuestApp extends StatefulWidget {
-  const QuestApp({super.key, required this.runtime});
+  const QuestApp({super.key, required this.runtime, this.onConfigureServer});
   final QuestRuntime runtime;
+  final VoidCallback? onConfigureServer;
 
   @override
   State<QuestApp> createState() => _QuestAppState();
@@ -81,11 +82,17 @@ class _QuestAppState extends State<QuestApp> {
       if (session != null) ...[
         GoRoute(
           path: '/login',
-          builder: (_, _) => QuestLoginScreen(session: session),
+          builder: (_, _) => QuestLoginScreen(
+            session: session,
+            onConfigureServer: widget.onConfigureServer,
+          ),
         ),
         GoRoute(
           path: '/session-check',
-          builder: (_, _) => QuestSessionCheckScreen(session: session),
+          builder: (_, _) => QuestSessionCheckScreen(
+            session: session,
+            onConfigureServer: widget.onConfigureServer,
+          ),
         ),
       ],
       GoRoute(
@@ -193,7 +200,7 @@ class _QuestAppState extends State<QuestApp> {
       return jsonEncode(await network.map(id));
     } on QuestApiError catch (error) {
       if (error.status == 404) return null;
-      if (error.temporary) {
+      if (error.temporary && widget.runtime.session == null) {
         final local = await asset(id);
         if (local != null) return local;
       }
@@ -219,7 +226,7 @@ class _QuestAppState extends State<QuestApp> {
         ],
       ),
     );
-    if (confirmed != true || !context.mounted) return;
+    if (confirmed != true || !context.mounted || _model.isSaving) return;
     if (await _model.deleteRoute(id)) {
       if (context.mounted) context.go('/');
     } else if (context.mounted) {
@@ -244,7 +251,7 @@ class _QuestAppState extends State<QuestApp> {
   @override
   Widget build(BuildContext context) => MultiProvider(
     providers: [
-      Provider<ValueNotifier<ThemeMode>>.value(value: _themeMode),
+      ListenableProvider<ValueNotifier<ThemeMode>>.value(value: _themeMode),
       Provider<QuestRuntime>.value(value: widget.runtime),
       ChangeNotifierProvider<CatalogPreferences>.value(
         value: widget.runtime.preferences,
