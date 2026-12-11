@@ -213,3 +213,18 @@ def test_unstamped_legacy_v1_shape_is_detected_and_migrated(tmp_path):
     finally:
         conn.close()
     assert row["updated_at"] == "legacy-created"
+
+
+def test_deleted_seed_route_is_not_resurrected_on_restart(server):
+    app, db_path = server
+    with TestClient(app) as client:
+        token = login(client)
+        assert client.delete("/api/v1/routes/courtyard-signs", headers=auth(token)).status_code == 204
+
+    restarted = create_app(database_path=db_path, token_ttl_seconds=3600)
+    with TestClient(restarted) as client2:
+        token = login(client2)
+        missing = client2.get("/api/v1/routes/courtyard-signs", headers=auth(token))
+        remaining = client2.get("/api/v1/routes", headers=auth(token), params={"limit": 20})
+    assert missing.status_code == 404
+    assert "courtyard-signs" not in {item["id"] for item in remaining.json()["items"]}

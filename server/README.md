@@ -74,7 +74,7 @@ runtime-настройкой клиента, проверку сертифика
 ```
 
 Приложение также автоматически выполняет migrate + seed при создании ASGI app, если
-`QUEST_SEED_DEMO` не отключён. Повторный seed не дублирует пользователей, маршруты и точки.
+`QUEST_SEED_DEMO` не отключён. Повторный seed не дублирует пользователей, маршруты и точки. Инициализация помечается в `seed_state` на аккаунт в той же транзакции, поэтому автоматический seed при restart не восстанавливает демонстрационный route, уже удалённый через API.
 
 ## Схема БД и ограничения
 
@@ -135,6 +135,8 @@ checkpoints и progress удаляются каскадно правилами F
 | `completed_at` | время успешной отметки |
 
 `PRIMARY KEY(user_id, route_id, checkpoint_id)` физически исключает дубли отметок.
+
+Служебная таблица `seed_state(seed_key PRIMARY KEY, seeded_at NOT NULL)` фиксирует однократную инициализацию demo-аккаунта. Она нужна только для идемпотентности и семантики «не воскрешать удалённые записи».
 
 ## Миграция v1 → v2
 
@@ -237,7 +239,7 @@ cd .quest-work/reference/server
 Фактический результат после реализации:
 
 ```text
-22 passed, 1 warning
+23 passed, 1 warning
 ```
 
 Покрыто:
@@ -251,7 +253,7 @@ cd .quest-work/reference/server
 - snapshot consistency и GeoJSON shape;
 - restart persistence и живость неистёкшего token после пересоздания app;
 - migration v1 → v2, сохранность IDs и создание новой записи после миграции;
-- repeatable seeds и отсутствие дублей;
+- repeatable seeds, отсутствие дублей и отсутствие воскрешения удалённого seed-route после restart;
 - per-connection foreign keys и cascade delete.
 
 Единственное предупреждение pytest исходит из starlette TestClient (`anyio` deprecation)

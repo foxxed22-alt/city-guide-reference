@@ -62,10 +62,12 @@ def seed_demo_data(conn: sqlite3.Connection, passwords: dict[str, str | None]) -
         ).fetchone() is not None
 
     user_ids: dict[int, int] = {}
+    preexisting_users: set[int] = set()
     for user_id, login, env_name in SEED_USERS:
         exists = conn.execute("SELECT id FROM users WHERE login = ?", (login,)).fetchone()
         if exists is not None:
             user_ids[user_id] = int(exists["id"])
+            preexisting_users.add(user_id)
             continue
         if initialized(login):
             # The account was initialized before and then removed deliberately outside
@@ -103,29 +105,39 @@ def seed_demo_data(conn: sqlite3.Connection, passwords: dict[str, str | None]) -
             continue
         owner_id = user_ids[user_key]
         for route_id, _owner_key, title, district, difficulty, minutes, created_at, line in routes_by_owner[user_key]:
-            conn.execute(
-                """
-                INSERT OR IGNORE INTO routes(
-                    id, owner_id, title, district, difficulty, estimated_minutes,
-                    created_at, updated_at, line_geojson
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    route_id,
-                    owner_id,
-                    title,
-                    district,
-                    difficulty,
-                    minutes,
-                    created_at,
-                    created_at,
-                    json.dumps(line, ensure_ascii=False) if line else None,
-                ),
-            )
             actual = conn.execute("SELECT owner_id FROM routes WHERE id = ?", (route_id,)).fetchone()
+            if user_key not in preexisting_users:
+                conn.execute(
+                    """
+                    INSERT OR IGNORE INTO routes(
+                        id, owner_id, title, district, difficulty, estimated_minutes,
+                        created_at, updated_at, line_geojson
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        route_id,
+                        owner_id,
+                        title,
+                        district,
+                        difficulty,
+                        minutes,
+                        created_at,
+                        created_at,
+                        json.dumps(line, ensure_ascii=False) if line else None,
+                    ),
+                )
+                actual = conn.execute("SELECT owner_id FROM routes WHERE id = ?", (route_id,)).fetchone()
+            elif actual is None:
+                # The user existed before initialization marking was introduced. A missing
+                # seed route is indistinguishable from a deliberately deleted one, so it is
+                # not resurrected even during this one-time marker upgrade.
+                continue
             if actual is None or int(actual["owner_id"]) != owner_id:
                 # Never attach demo checkpoints to a colliding user-created route.
                 continue
+            # Checkpoints cannot be deleted through the public API. Therefore it is safe
+            # to backfill a missing ordered point (notably Q01 market-rows) even for a
+            # pre-existing route, while the route itself is never restored.
             for _route_id, checkpoint_id, cp_title, hint, position, latitude, longitude in checkpoints_by_route.get(route_id, []):
                 conn.execute(
                     """

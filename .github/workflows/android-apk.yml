@@ -1,37 +1,122 @@
-name: Build classroom Android APK
+name: Release APK verification
 
 on:
   workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
 
 permissions:
   contents: read
 
+concurrency:
+  group: release-apk-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  apk:
+  server-verify:
+    name: Server release tests
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: server
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - name: Check out repository
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+
+      - name: Set up Python
+        uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548 # v6.1.0
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: server/requirements-dev.txt
+
+      - name: Install server dependencies
+        run: python -m pip install -r requirements-dev.txt
+
+
+      - name: Verify migration and repeatable seed CLI
+        env:
+          QUEST_WALKER_ONE_PASSWORD: ci-one-password
+          QUEST_WALKER_TWO_PASSWORD: ci-two-password
+        run: |
+          db="${RUNNER_TEMP}/city-guide-ci.db"
+          python manage.py init --database "$db"
+          python manage.py migrate --database "$db"
+          python manage.py seed --database "$db"
+          CITY_GUIDE_CI_DB="$db" python -c "import os, sqlite3; conn=sqlite3.connect(os.environ['CITY_GUIDE_CI_DB']); assert conn.execute('PRAGMA user_version').fetchone()[0] == 2; assert conn.execute('SELECT COUNT(*) FROM users').fetchone()[0] == 2; assert conn.execute('SELECT COUNT(*) FROM routes').fetchone()[0] == 6; assert conn.execute('SELECT COUNT(*) FROM checkpoints').fetchone()[0] == 8; conn.close()"
+
+      - name: Run server release tests
+        run: python -m pytest -q
+
+  android-apk:
+    name: Build verified Android APK
+    needs: server-verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      FLUTTER_VERSION: ${{ vars.FLUTTER_VERSION || '3.38.10' }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@f2beeb24e141e01a676f977032f5a29d81c9e27e # v5.1.0
         with:
           distribution: temurin
           java-version: '17'
-      - uses: subosito/flutter-action@v2
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
-          flutter-version: '3.38.10'
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-      - uses: android-actions/setup-android@v3
-      - run: flutter pub get --enforce-lockfile
-      - run: flutter build apk --release
-      - name: Save file and checksum
+
+      - name: Resolve dependencies from lockfile
+        run: flutter pub get --enforce-lockfile
+
+      - name: Check Dart formatting
+        run: dart format --output=none --set-exit-if-changed lib test integration_test tool
+
+      - name: Run static analysis
+        run: flutter analyze --no-pub
+
+      - name: Run client tests
+        run: flutter test --no-pub test
+
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: Record checksum and build metadata
         run: |
-          cd build/app/outputs/flutter-apk
-          sha256sum app-release.apk > SHA256SUMS.txt
-      - uses: actions/upload-artifact@v4
+          set -euo pipefail
+          output='build/app/outputs/flutter-apk'
+          test -s "$output/app-release.apk"
+          (
+            cd "$output"
+            sha256sum app-release.apk > SHA256SUMS.txt
+          )
+          {
+            printf 'commit=%s\n' '${{ github.sha }}'
+            printf 'ref=%s\n' '${{ github.ref }}'
+            printf 'workflow=%s\n' '${{ github.workflow }}'
+            printf 'run_id=%s\n' '${{ github.run_id }}'
+            printf 'flutter_version=%s\n' '${{ env.FLUTTER_VERSION }}'
+          } > "$output/build-metadata.txt"
+          cat "$output/SHA256SUMS.txt"
+          cat "$output/build-metadata.txt"
+
+      - name: Upload APK and verification metadata
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
-          name: city-quest-android-apk
+          name: city-guide-release-apk
           path: |
             build/app/outputs/flutter-apk/app-release.apk
             build/app/outputs/flutter-apk/SHA256SUMS.txt
+            build/app/outputs/flutter-apk/build-metadata.txt
           if-no-files-found: error

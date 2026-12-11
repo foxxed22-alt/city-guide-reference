@@ -1,14 +1,26 @@
-name: Flutter PR checks
+name: Flutter client PR checks
 
 on:
   pull_request:
     types: [opened, synchronize, reopened]
+    paths:
+      - '.github/workflows/flutter-checks.yml'
+      - 'analysis_options.yaml'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'android/**'
+      - 'assets/**'
+      - 'integration_test/**'
+      - 'lib/**'
+      - 'test/**'
+      - 'tool/**'
+      - 'web/**'
 
 permissions:
   contents: read
 
 concurrency:
-  group: flutter-checks-${{ github.ref }}
+  group: flutter-client-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
