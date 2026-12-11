@@ -68,7 +68,13 @@ class QuestApi {
       pathSegments: ['api', 'v1', ...path],
       queryParameters: query,
     );
-    final request = http.Request(method, url)..followRedirects = false;
+    final request = http.Request(method, url)
+      ..followRedirects = false
+      ..persistentConnection = !const {
+        '127.0.0.1',
+        'localhost',
+        '::1',
+      }.contains(base.host);
     request.headers['Accept'] = 'application/json';
     if (token != null) request.headers['Authorization'] = 'Bearer $token';
     if (data != null) {
