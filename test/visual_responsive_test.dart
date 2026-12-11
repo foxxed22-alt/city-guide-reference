@@ -19,16 +19,18 @@ const route = QuestRoute(
   estimatedMinutes: 25,
 );
 
-Widget largeText(Widget child, {bool dark = false}) => MaterialApp(
-  theme: buildQuestTheme(dark ? Brightness.dark : Brightness.light),
-  builder: (context, child) => MediaQuery(
-    data: MediaQuery.of(
-      context,
-    ).copyWith(textScaler: const TextScaler.linear(2)),
-    child: child!,
-  ),
-  home: child,
-);
+Widget largeText(Widget child, {bool dark = false, double keyboardInset = 0}) =>
+    MaterialApp(
+      theme: buildQuestTheme(dark ? Brightness.dark : Brightness.light),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          textScaler: const TextScaler.linear(2),
+          viewInsets: EdgeInsets.only(bottom: keyboardInset),
+        ),
+        child: child!,
+      ),
+      home: child,
+    );
 
 void narrow(WidgetTester tester) {
   tester.view.physicalSize = const Size(640, 1400);
@@ -59,6 +61,31 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('catalog scrolls as one block when keyboard is open', (
+    tester,
+  ) async {
+    narrow(tester);
+    final model = CatalogViewModel(
+      LocalRouteRepository(MemoryRouteService([route])),
+    );
+    addTearDown(model.dispose);
+    await model.load();
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<CatalogViewModel>.value(value: model),
+          ListenableProvider<ValueNotifier<ThemeMode>>.value(
+            value: ValueNotifier(ThemeMode.dark),
+          ),
+        ],
+        child: largeText(const CatalogScreen(), dark: true, keyboardInset: 520),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(CustomScrollView), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
