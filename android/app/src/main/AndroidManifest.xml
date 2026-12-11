@@ -3,7 +3,7 @@
     <application android:allowBackup="false"
         android:label="Городской гид"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/guide_icon">
         <activity
             android:name=".MainActivity"
             android:exported="true"

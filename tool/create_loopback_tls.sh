@@ -41,8 +41,8 @@ from pathlib import Path
 
 ca = base64.b64encode(Path('ca.pem').read_bytes()).decode('ascii')
 Path('loopback-build.json').write_text(
-    json.dumps({'QUEST_API_BASE': 'https://127.0.0.1:8443', 'QUEST_TEST_CA_PEM_BASE64': ca}) + '\n',
+    json.dumps({'QUEST_API_BASE': 'https://127.0.0.1:18443', 'QUEST_TEST_CA_PEM_BASE64': ca}) + '\n',
     encoding='utf-8',
 )
 PY
-printf '%s\n' "Проверочный адрес https://127.0.0.1:8443" "Параметры сборки: $folder/loopback-build.json"
+printf '%s\n' "Проверочный адрес https://127.0.0.1:18443" "Параметры сборки: $folder/loopback-build.json"
