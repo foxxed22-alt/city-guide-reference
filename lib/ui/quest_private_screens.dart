@@ -307,99 +307,106 @@ class _QuestPrivateRouteScreenState extends State<QuestPrivateRouteScreen> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          if (_busy)
-            const LinearProgressIndicator(semanticsLabel: 'Загрузка маршрута'),
-          if (_error case final error?) ...[
-            _ErrorMessage(error.toString()),
-            OutlinedButton(
-              onPressed: _busy ? null : _load,
-              child: const Text('Повторить'),
-            ),
-          ],
-          if (snapshot != null) ...[
-            Text(
-              jsonString(snapshot.route, 'title'),
-              style: theme.textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              jsonString(snapshot.route, 'district'),
-              style: theme.textTheme.titleMedium,
-            ),
-            const SizedBox(height: 4),
-            Text(switch (snapshot.route['estimated_minutes']) {
-              final int minutes => 'Около $minutes мин',
-              _ => 'Время прохождения пока неизвестно',
-            }),
-            if (snapshot.isCached)
-              Card(
-                margin: const EdgeInsets.only(top: 16),
-                color: theme.colorScheme.secondaryContainer,
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      'Сохранено ${locale.formatCompactDate(snapshot.receivedAt.toLocal())}, '
-                      '${locale.formatTimeOfDay(TimeOfDay.fromDateTime(snapshot.receivedAt.toLocal()), alwaysUse24HourFormat: true)}',
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            if (_busy)
+              const LinearProgressIndicator(
+                semanticsLabel: 'Загрузка маршрута',
+              ),
+            if (_error case final error?) ...[
+              _ErrorMessage(error.toString()),
+              OutlinedButton(
+                onPressed: _busy ? null : _load,
+                child: const Text('Повторить'),
+              ),
+            ],
+            if (snapshot != null) ...[
+              Text(
+                jsonString(snapshot.route, 'title'),
+                style: theme.textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                jsonString(snapshot.route, 'district'),
+                style: theme.textTheme.titleMedium,
+              ),
+              const SizedBox(height: 4),
+              Text(switch (snapshot.route['estimated_minutes']) {
+                final int minutes => 'Около $minutes мин',
+                _ => 'Время прохождения пока неизвестно',
+              }),
+              if (snapshot.isCached)
+                Card(
+                  margin: const EdgeInsets.only(top: 16),
+                  color: theme.colorScheme.secondaryContainer,
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        'Сохранено ${locale.formatCompactDate(snapshot.receivedAt.toLocal())}, '
+                        '${locale.formatTimeOfDay(TimeOfDay.fromDateTime(snapshot.receivedAt.toLocal()), alwaysUse24HourFormat: true)}',
+                      ),
                     ),
                   ),
                 ),
-              ),
-            const SizedBox(height: 16),
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                'Прогресс: $count из ${snapshot.checkpoints.length}',
-                style: theme.textTheme.titleMedium,
-              ),
-            ),
-            if (snapshot.checkpoints.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              ExcludeSemantics(
-                child: LinearProgressIndicator(
-                  value: completed.length / snapshot.checkpoints.length,
-                  borderRadius: BorderRadius.circular(4),
+              const SizedBox(height: 16),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  'Прогресс: $count из ${snapshot.checkpoints.length}',
+                  style: theme.textTheme.titleMedium,
                 ),
               ),
-              const SizedBox(height: 12),
-              for (final (index, point) in snapshot.checkpoints.indexed)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: completed.contains(point['id'])
-                      ? const Icon(
-                          Icons.check_circle_outline,
-                          semanticLabel: 'Пройдена',
-                        )
-                      : CircleAvatar(radius: 14, child: Text('${index + 1}')),
-                  title: Text(jsonString(point, 'title')),
-                  subtitle: point['id'] == snapshot.nextId
-                      ? Text(point['hint']! as String)
-                      : null,
+              if (snapshot.checkpoints.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                ExcludeSemantics(
+                  child: LinearProgressIndicator(
+                    value: completed.length / snapshot.checkpoints.length,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
                 ),
+                const SizedBox(height: 12),
+                for (final (index, point) in snapshot.checkpoints.indexed)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: completed.contains(point['id'])
+                        ? const Icon(
+                            Icons.check_circle_outline,
+                            semanticLabel: 'Пройдена',
+                          )
+                        : CircleAvatar(radius: 14, child: Text('${index + 1}')),
+                    title: Text(jsonString(point, 'title')),
+                    subtitle: point['id'] == snapshot.nextId
+                        ? Text(point['hint']! as String)
+                        : null,
+                  ),
+              ],
+              if (next != null) ...[
+                const SizedBox(height: 8),
+                FilledButton(
+                  onPressed: _busy || !_allowed
+                      ? null
+                      : () => _load(mark: true),
+                  child: const Text('Отметить следующую точку'),
+                ),
+              ] else if (snapshot.checkpoints.isNotEmpty)
+                const Text('Маршрут пройден')
+              else
+                const Text('Контрольных точек пока нет'),
+              const SizedBox(height: 16),
+              RouteShareButton(
+                routeId: widget.id,
+                title: jsonString(snapshot.route, 'title'),
+                district: jsonString(snapshot.route, 'district'),
+              ),
+              ...?widget.extraContent?.call(context, snapshot),
             ],
-            if (next != null) ...[
-              const SizedBox(height: 8),
-              FilledButton(
-                onPressed: _busy || !_allowed ? null : () => _load(mark: true),
-                child: const Text('Отметить следующую точку'),
-              ),
-            ] else if (snapshot.checkpoints.isNotEmpty)
-              const Text('Маршрут пройден')
-            else
-              const Text('Контрольных точек пока нет'),
-            const SizedBox(height: 16),
-            RouteShareButton(
-              routeId: widget.id,
-              title: jsonString(snapshot.route, 'title'),
-              district: jsonString(snapshot.route, 'district'),
-            ),
-            ...?widget.extraContent?.call(context, snapshot),
           ],
-        ],
+        ),
       ),
     );
   }
